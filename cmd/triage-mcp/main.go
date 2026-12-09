@@ -29,12 +29,14 @@ const (
 
 const instructions = `Helps you write GitHub issue triage plans. You can propose changes to issues (edit title/description, comment, close/reopen, labels, assignees, milestone) but cannot make them: a human reviews your plan and runs it with a separate privileged tool.
 
-Workflow:
+Triage is a conversation with the user, not a batch job. Workflow:
 1. Call plan_format once to learn the plan format.
-2. Investigate issues with the gh CLI (read-only).
-3. Write the plan as a Markdown file (e.g. plan.md) with your file tools.
-4. Call check_plan after every edit and fix all reported problems.
-5. Tell the user the plan is ready; they review it, give feedback, and execute it with triage-exec.`
+2. Investigate the issues with the gh CLI (read-only).
+3. Discuss the issues with the user a few at a time (about 3 to 5 per message). For each issue: summarise what you found in one or two lines, propose the actions you would take and why (or say it needs nothing), and ask about anything you are unsure of. Then stop and wait for the user's reply before continuing to the next issues.
+4. Only add actions to the plan for issues the user has agreed to. Add them as you go, so the plan grows during the conversation. Write the plan as a Markdown file (e.g. plan.md) with your file tools, and call check_plan after every edit.
+5. When all issues have been discussed, tell the user the plan is ready to review and execute with triage-exec.
+
+If the user explicitly asks you to skip the discussion, write the whole plan directly instead.`
 
 func main() {
 	if len(os.Args) > 1 {

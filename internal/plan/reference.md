@@ -60,6 +60,8 @@ Every action also requires `why` and may have `note` fields.
 
 ## Guidance
 
+- Discuss issues with the user before adding actions for them, a few
+  issues at a time, and only plan what they agree to.
 - `edit-body` **replaces the entire description**. Include the full new
   text, and keep anything from the original that still matters (reporter
   details, links, logs).

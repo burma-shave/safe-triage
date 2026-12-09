@@ -132,8 +132,11 @@ Start a session in a working directory for the plan and ask, for example:
 > to plan.md.
 
 The server's instructions tell the agent to read the format with
-`plan_format`, investigate with `gh`, write the plan, and run `check_plan`
-until it is valid.
+`plan_format`, investigate with `gh`, and then **discuss the issues with you
+a few at a time**: what it found, what it proposes, and what it's unsure
+about. It waits for your answers and only adds actions you've agreed to,
+building up the plan (validated with `check_plan`) as the conversation goes.
+If you'd rather it wrote the whole plan in one go, say so.
 
 ### 2. Review and iterate
 

@@ -60,8 +60,11 @@ const validPlan = `# Plan: Tidy
 
 func TestInstructionsAndTools(t *testing.T) {
 	cs := connect(t)
-	if !strings.Contains(cs.InitializeResult().Instructions, "check_plan") {
-		t.Errorf("instructions do not mention check_plan")
+	instr := cs.InitializeResult().Instructions
+	for _, want := range []string{"check_plan", "wait for the user's reply", "has agreed to"} {
+		if !strings.Contains(instr, want) {
+			t.Errorf("instructions do not mention %q", want)
+		}
 	}
 	var names []string
 	for tool, err := range cs.Tools(context.Background(), nil) {
