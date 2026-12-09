@@ -83,17 +83,32 @@ Claude Code plugin bundling the server with a short triage skill.
 triage-exec plan.md
 ```
 
+0. **Check** that `TRIAGE_GITHUB_TOKEN` is set and stdin/stdout are
+   terminals; otherwise exit before reading the plan.
 1. **Parse** `plan.md` strictly. Any error aborts before anything is shown.
-2. **Print** every action exactly as parsed: id, type, issue, fields, `why`,
-   and the full raw body/comment text. Non-printable characters (other than
-   newline and tab) are shown escaped, e.g. `\x1b`, so terminal escape
-   sequences in plan content cannot alter the display.
+2. **Print** the plan in canonical form (`plan.Format` of exactly what was
+   parsed): every action's id, type, issue, fields, `why`, and full body
+   text. The parser already rejects control characters; as a second layer,
+   invisible characters (control, format such as bidi overrides and
+   zero-width characters, line/paragraph separators) are shown as
+   `<U+XXXX>`.
 3. **Confirm**: the user types the repository name (`owner/name`) to proceed.
-   Anything else aborts.
-4. **Execute** actions in file order. Stop on the first failed API call.
+   Anything else, end of input, or Ctrl-C aborts.
+4. **Execute** actions in file order. Stop on the first failed API call, or
+   after the current call on Ctrl-C.
 5. **Report**: print each action's result as it runs, and write a result file
    next to the plan (see [Result file](#result-file)), whether the run
    succeeded or not.
+
+Exit codes: `0` all actions succeeded; `1` aborted, failed, or interrupted;
+`2` nothing attempted (usage, missing token, not a terminal, invalid plan).
+
+API details worth knowing:
+- `remove-labels`: GitHub's 404 `Label does not exist` (label not on the
+  issue) is recorded as a note, not a failure. Any other 404 fails.
+- `add-assignees`: GitHub silently skips users who cannot be assigned, so
+  the executor checks the response and fails if any requested assignee is
+  missing.
 
 Dependencies: Go standard library only. It makes a handful of hand-written
 REST calls; no GitHub client library.
@@ -266,10 +281,11 @@ binary.
 - status: not-run
 ```
 
-`status` is one of `succeeded`, `failed`, `not-run`. `outcome` is
-`succeeded`, `failed (…)`, or `aborted` (confirmation declined; all actions
-`not-run`). If parsing fails, no result file is written; the parse errors are
-printed instead.
+`status` is one of `succeeded`, `failed`, `not-run`. An action may also have
+`- note:` lines (e.g. a label that was already absent). `outcome` is
+`succeeded`, `failed (…)`, `interrupted (…)` (Ctrl-C during execution), or
+`aborted` (confirmation declined; all actions `not-run`). If the executor
+exits before confirmation (exit code 2), no result file is written.
 
 ## Parser
 
