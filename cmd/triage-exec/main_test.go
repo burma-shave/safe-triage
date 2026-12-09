@@ -19,11 +19,11 @@ const testPlan = `# Plan: Tidy
 - repo: acme/widget
 - format: 1
 
-## a1: close #1
+## a1: close #1 (T)
 - why: stale
 - reason: not_planned
 
-## a2: comment #1
+## a2: comment #1 (T)
 - why: explain
 
 > Closing as stale.
@@ -106,7 +106,7 @@ func TestConfirmedRun(t *testing.T) {
 		t.Errorf("made %d requests, want 2", n)
 	}
 	out := h.stdout.String()
-	for _, want := range []string{"## a1: close #1", "> Closing as stale.", "2 actions on acme/widget: 1 comment, 1 close", "a2: comment #1 ... succeeded", "Outcome: succeeded"} {
+	for _, want := range []string{"## a1: close #1 (T)", "> Closing as stale.", "2 actions on acme/widget: 1 comment, 1 close", "a2: comment #1 (T) ... succeeded", "Outcome: succeeded"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("stdout missing %q:\n%s", want, out)
 		}

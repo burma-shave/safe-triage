@@ -154,7 +154,7 @@ If you'd rather it wrote the whole plan in one go, say so.
 Open `plan.md` in your editor or a Markdown preview. Each action looks like:
 
 ```markdown
-## a2: add-labels #482
+## a2: add-labels #482 (widget sync crashes)
 
 - why: Confirmed crash with a reliable repro.
 - label: bug
@@ -192,7 +192,7 @@ terminal, so confirmation can't be piped in.
 Each run writes `plan.result.md` next to the plan:
 
 ```markdown
-## a2: add-assignees #482
+## a2: add-assignees #482 (widget sync crashes)
 
 - status: failed
 - error: 422 Validation Failed: invalid assignee "jdoe"
@@ -209,7 +209,7 @@ attempted (usage, missing token, no terminal, invalid plan).
 ## Plan format
 
 A strict subset of Markdown: a `# Plan:` header with `repo` and `format`
-fields, then one `## <id>: <type> #<issue>` section per action, with
+fields, then one `## <id>: <type> #<issue> (<issue title>)` section per action, with
 `- key: value` fields and an optional `>`-quoted body. Any other line is an
 error.
 

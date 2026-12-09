@@ -53,7 +53,7 @@ const validPlan = `# Plan: Tidy
 - repo: acme/widget
 - format: 1
 
-## a1: close #1
+## a1: close #1 (T)
 - why: stale for two years
 - reason: not_planned
 `
@@ -100,7 +100,7 @@ func TestCheckPlanValid(t *testing.T) {
 	if isErr {
 		t.Fatalf("unexpected error: %s", text)
 	}
-	for _, want := range []string{"is valid", `"Tidy"`, "1 action on acme/widget", "- a1: close #1 — stale for two years"} {
+	for _, want := range []string{"is valid", `"Tidy"`, "1 action on acme/widget", "- a1: close #1 (T) — stale for two years"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("missing %q in:\n%s", want, text)
 		}

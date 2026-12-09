@@ -58,52 +58,52 @@ const allTypesPlan = `# Plan: every action type
 - repo: acme/widget
 - format: 1
 
-## a1: edit-title #1
+## a1: edit-title #1 (T)
 - why: x
 - title: New "title"
 
-## a2: edit-body #2
+## a2: edit-body #2 (T)
 - why: x
 
 > line 1
 >
 > line 3
 
-## a3: comment #3
+## a3: comment #3 (T)
 - why: x
 
 > hi
 
-## a4: close #4
+## a4: close #4 (T)
 - why: x
 - reason: not_planned
 
-## a5: reopen #5
+## a5: reopen #5 (T)
 - why: x
 
-## a6: add-labels #6
+## a6: add-labels #6 (T)
 - why: x
 - label: bug
 - label: good first issue
 
-## a7: remove-labels #7
+## a7: remove-labels #7 (T)
 - why: x
 - label: needs triage
 - label: a/b
 
-## a8: add-assignees #8
+## a8: add-assignees #8 (T)
 - why: x
 - assignee: octocat
 
-## a9: remove-assignees #9
+## a9: remove-assignees #9 (T)
 - why: x
 - assignee: octocat
 
-## a10: set-milestone #10
+## a10: set-milestone #10 (T)
 - why: x
 - milestone: 3
 
-## a11: set-milestone #11
+## a11: set-milestone #11 (T)
 - why: x
 - milestone: none
 `
@@ -167,17 +167,17 @@ const threeComments = `# Plan: t
 - repo: acme/widget
 - format: 1
 
-## a1: comment #1
+## a1: comment #1 (T)
 - why: x
 
 > one
 
-## a2: comment #2
+## a2: comment #2 (T)
 - why: x
 
 > two
 
-## a3: comment #3
+## a3: comment #3 (T)
 - why: x
 
 > three
@@ -233,7 +233,7 @@ const removeLabelPlan = `# Plan: t
 - repo: acme/widget
 - format: 1
 
-## a1: remove-labels #1
+## a1: remove-labels #1 (T)
 - why: x
 - label: stale
 `
@@ -255,7 +255,7 @@ func TestRemoveLabelOtherNotFoundFails(t *testing.T) {
 }
 
 func TestAddAssigneesSilentlySkipped(t *testing.T) {
-	src := "# Plan: t\n- repo: acme/widget\n- format: 1\n## a1: add-assignees #1\n- why: x\n- assignee: alice\n- assignee: bob\n"
+	src := "# Plan: t\n- repo: acme/widget\n- format: 1\n## a1: add-assignees #1 (T)\n- why: x\n- assignee: alice\n- assignee: bob\n"
 	c, _ := newFake(t, func(call) (int, string) { return 201, `{"assignees":[{"login":"alice"}]}` })
 	r := Execute(context.Background(), c, mustParse(t, src), nil)[0]
 	if r.Status != Failed || !strings.Contains(r.Error, "did not assign bob") {
@@ -300,17 +300,17 @@ func TestRenderResult(t *testing.T) {
 - executed-at: 2026-12-09T15:42:10Z
 - outcome: failed (1 of 3 actions succeeded)
 
-## a1: comment #1
+## a1: comment #1 (T)
 
 - status: succeeded
 - note: a note
 
-## a2: comment #2
+## a2: comment #2 (T)
 
 - status: failed
 - error: 422 Validation Failed: multi line
 
-## a3: comment #3
+## a3: comment #3 (T)
 
 - status: not-run
 `

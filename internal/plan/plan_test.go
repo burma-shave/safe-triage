@@ -43,13 +43,13 @@ func TestExample(t *testing.T) {
 		t.Errorf("a1 = %+v\nbody:\n%s", a1, body)
 	}
 
-	want2 := Action{ID: "a2", Issue: 482, Why: "Confirmed crash with a reliable repro.",
+	want2 := Action{IssueTitle: "widget sync crashes", ID: "a2", Issue: 482, Why: "Confirmed crash with a reliable repro.",
 		Op: AddLabels{Labels: []string{"bug", "crash"}}}
 	if !reflect.DeepEqual(p.Actions[1], want2) {
 		t.Errorf("a2 = %+v, want %+v", p.Actions[1], want2)
 	}
 
-	want3 := Action{ID: "a3", Issue: 482, Why: "Let the reporter know it's been triaged.",
+	want3 := Action{IssueTitle: "widget sync crashes", ID: "a3", Issue: 482, Why: "Let the reporter know it's been triaged.",
 		Op: Comment{Body: "Thanks for the report! I've consolidated the repro steps from the\ncomments into the description above."}}
 	if !reflect.DeepEqual(p.Actions[2], want3) {
 		t.Errorf("a3 = %+v, want %+v", p.Actions[2], want3)
@@ -79,7 +79,7 @@ var samples = map[string]struct {
 }
 
 func sampleSrc(typ string) string {
-	return hdr + "## x1: " + typ + " #1\n\n- why: because\n" + samples[typ].src
+	return hdr + "## x1: " + typ + " #1 (T)\n\n- why: because\n" + samples[typ].src
 }
 
 func TestEveryTypeHasSample(t *testing.T) {
@@ -99,7 +99,7 @@ func TestSamples(t *testing.T) {
 	for typ, s := range samples {
 		t.Run(typ, func(t *testing.T) {
 			p := mustParse(t, sampleSrc(typ))
-			want := Action{ID: "x1", Issue: 1, Why: "because", Op: s.op}
+			want := Action{IssueTitle: "T", ID: "x1", Issue: 1, Why: "because", Op: s.op}
 			if !reflect.DeepEqual(p.Actions[0], want) {
 				t.Errorf("got %+v, want %+v", p.Actions[0], want)
 			}
@@ -114,28 +114,32 @@ func TestValidVariants(t *testing.T) {
 		want Action
 	}{
 		"crlf and trailing spaces": {
-			"# Plan: t  \r\n\r\n- repo: o/r \r\n- format: 1\r\n\r\n## a1: reopen #9  \r\n- why: x  \r\n",
-			Action{ID: "a1", Issue: 9, Why: "x", Op: Reopen{}},
+			"# Plan: t  \r\n\r\n- repo: o/r \r\n- format: 1\r\n\r\n## a1: reopen #9 (T)  \r\n- why: x  \r\n",
+			Action{IssueTitle: "T", ID: "a1", Issue: 9, Why: "x", Op: Reopen{}},
 		},
 		"body keeps tabs and trailing spaces, quote without space": {
-			hdr + "## a1: comment #1\n- why: x\n>no space\n> \ttab  \n",
-			Action{ID: "a1", Issue: 1, Why: "x", Op: Comment{Body: "no space\n\ttab  "}},
+			hdr + "## a1: comment #1 (T)\n- why: x\n>no space\n> \ttab  \n",
+			Action{IssueTitle: "T", ID: "a1", Issue: 1, Why: "x", Op: Comment{Body: "no space\n\ttab  "}},
 		},
 		"nested quote and html in body": {
-			hdr + "## a1: comment #1\n- why: x\n> > quoted\n> <!-- hidden -->\n",
-			Action{ID: "a1", Issue: 1, Why: "x", Op: Comment{Body: "> quoted\n<!-- hidden -->"}},
+			hdr + "## a1: comment #1 (T)\n- why: x\n> > quoted\n> <!-- hidden -->\n",
+			Action{IssueTitle: "T", ID: "a1", Issue: 1, Why: "x", Op: Comment{Body: "> quoted\n<!-- hidden -->"}},
 		},
 		"notes and colon in value": {
-			hdr + "## a1: close #1\n- why: a: b\n- note: n1\n- reason: completed\n- note: n2\n",
-			Action{ID: "a1", Issue: 1, Why: "a: b", Notes: []string{"n1", "n2"}, Op: Close{Reason: "completed"}},
+			hdr + "## a1: close #1 (T)\n- why: a: b\n- note: n1\n- reason: completed\n- note: n2\n",
+			Action{IssueTitle: "T", ID: "a1", Issue: 1, Why: "a: b", Notes: []string{"n1", "n2"}, Op: Close{Reason: "completed"}},
+		},
+		"issue title with parentheses and padding": {
+			hdr + "## a1: reopen #1 (  Crash (again) on start )\n- why: x\n",
+			Action{IssueTitle: "Crash (again) on start", ID: "a1", Issue: 1, Why: "x", Op: Reopen{}},
 		},
 		"milestone none": {
-			hdr + "## a1: set-milestone #1\n- why: x\n- milestone: none\n",
-			Action{ID: "a1", Issue: 1, Why: "x", Op: SetMilestone{}},
+			hdr + "## a1: set-milestone #1 (T)\n- why: x\n- milestone: none\n",
+			Action{IssueTitle: "T", ID: "a1", Issue: 1, Why: "x", Op: SetMilestone{}},
 		},
 		"empty edit-body clears description": {
-			hdr + "## a1: edit-body #1\n- why: x\n>\n",
-			Action{ID: "a1", Issue: 1, Why: "x", Op: EditBody{Body: ""}},
+			hdr + "## a1: edit-body #1 (T)\n- why: x\n>\n",
+			Action{IssueTitle: "T", ID: "a1", Issue: 1, Why: "x", Op: EditBody{Body: ""}},
 		},
 	}
 	for name, c := range cases {
@@ -160,39 +164,43 @@ func TestErrors(t *testing.T) {
 		{"no title", "hello\n", 1, "must start with"},
 		{"title with tab", "# Plan: a\tb\n", 1, "must start with"},
 		{"second title", act("# Plan: again\n"), 6, `only one "# Plan:"`},
-		{"missing repo", "# Plan: t\n- format: 1\n## a1: reopen #1\n- why: x\n", 1, `missing required field "repo"`},
-		{"bad repo", "# Plan: t\n- repo: o/..\n- format: 1\n## a1: reopen #1\n- why: x\n", 2, "repo must be"},
-		{"repo no slash", "# Plan: t\n- repo: o\n- format: 1\n## a1: reopen #1\n- why: x\n", 2, "repo must be"},
-		{"format 2", "# Plan: t\n- repo: o/r\n- format: 2\n## a1: reopen #1\n- why: x\n", 3, "unsupported format"},
-		{"unknown header field", act("- foo: bar\n## a1: reopen #1\n- why: x\n"), 6, `unknown field "foo" in the plan header`},
+		{"missing repo", "# Plan: t\n- format: 1\n## a1: reopen #1 (T)\n- why: x\n", 1, `missing required field "repo"`},
+		{"bad repo", "# Plan: t\n- repo: o/..\n- format: 1\n## a1: reopen #1 (T)\n- why: x\n", 2, "repo must be"},
+		{"repo no slash", "# Plan: t\n- repo: o\n- format: 1\n## a1: reopen #1 (T)\n- why: x\n", 2, "repo must be"},
+		{"format 2", "# Plan: t\n- repo: o/r\n- format: 2\n## a1: reopen #1 (T)\n- why: x\n", 3, "unsupported format"},
+		{"unknown header field", act("- foo: bar\n## a1: reopen #1 (T)\n- why: x\n"), 6, `unknown field "foo" in the plan header`},
 		{"no actions", hdr, 1, "no actions"},
 		{"malformed heading", act("## a1 reopen #1\n"), 6, "malformed action heading"},
 		{"uppercase id", act("## A1: reopen #1\n- why: x\n"), 6, "malformed action heading"},
 		{"issue zero", act("## a1: reopen #0\n- why: x\n"), 6, "malformed action heading"},
-		{"unknown type", act("## a1: delete #1\n- why: x\n"), 6, `unknown action type "delete"`},
-		{"duplicate id", act("## a1: reopen #1\n- why: x\n## a1: reopen #2\n- why: x\n"), 8, `duplicate action id "a1"`},
-		{"missing why", act("## a1: reopen #1\n"), 6, `missing required field "why"`},
-		{"repeated why", act("## a1: reopen #1\n- why: x\n- why: y\n"), 8, `"why" may only appear once`},
-		{"field for other type", act("## a1: reopen #1\n- why: x\n- label: bug\n"), 8, `unknown field "label" in a reopen action`},
-		{"empty value", act("## a1: reopen #1\n- why:\n"), 7, "empty value"},
-		{"no space after colon", act("## a1: reopen #1\n- why:x\n"), 7, "malformed field"},
-		{"bad key", act("## a1: reopen #1\n- Why: x\n"), 7, "malformed field"},
-		{"missing body", act("## a1: edit-body #1\n- why: x\n"), 6, "requires body text"},
-		{"unexpected body", act("## a1: reopen #1\n- why: x\n> hi\n"), 8, "does not take body text"},
-		{"two body blocks", act("## a1: comment #1\n- why: x\n> one\n\n> two\n"), 10, "only one body block"},
-		{"field after body", act("## a1: comment #1\n- why: x\n> one\n- note: n\n"), 9, "fields must come before the body"},
+		{"missing issue title", act("## a1: reopen #1\n- why: x\n"), 6, "must end with the issue's title in parentheses"},
+		{"empty issue title", act("## a1: reopen #1 ( )\n- why: x\n"), 6, "malformed action heading"},
+		{"no space before title", act("## a1: reopen #1(T)\n- why: x\n"), 6, "malformed action heading"},
+		{"junk after issue number", act("## a1: reopen #1x (T)\n- why: x\n"), 6, "malformed action heading"},
+		{"unknown type", act("## a1: delete #1 (T)\n- why: x\n"), 6, `unknown action type "delete"`},
+		{"duplicate id", act("## a1: reopen #1 (T)\n- why: x\n## a1: reopen #2 (T)\n- why: x\n"), 8, `duplicate action id "a1"`},
+		{"missing why", act("## a1: reopen #1 (T)\n"), 6, `missing required field "why"`},
+		{"repeated why", act("## a1: reopen #1 (T)\n- why: x\n- why: y\n"), 8, `"why" may only appear once`},
+		{"field for other type", act("## a1: reopen #1 (T)\n- why: x\n- label: bug\n"), 8, `unknown field "label" in a reopen action`},
+		{"empty value", act("## a1: reopen #1 (T)\n- why:\n"), 7, "empty value"},
+		{"no space after colon", act("## a1: reopen #1 (T)\n- why:x\n"), 7, "malformed field"},
+		{"bad key", act("## a1: reopen #1 (T)\n- Why: x\n"), 7, "malformed field"},
+		{"missing body", act("## a1: edit-body #1 (T)\n- why: x\n"), 6, "requires body text"},
+		{"unexpected body", act("## a1: reopen #1 (T)\n- why: x\n> hi\n"), 8, "does not take body text"},
+		{"two body blocks", act("## a1: comment #1 (T)\n- why: x\n> one\n\n> two\n"), 10, "only one body block"},
+		{"field after body", act("## a1: comment #1 (T)\n- why: x\n> one\n- note: n\n"), 9, "fields must come before the body"},
 		{"body in header", "# Plan: t\n> hi\n", 2, "only allowed inside an action"},
-		{"stray text", act("## a1: reopen #1\n- why: x\nsome text\n"), 8, "unexpected line"},
-		{"html comment", act("<!-- hi -->\n## a1: reopen #1\n- why: x\n"), 6, "unexpected line"},
-		{"indented field", act("## a1: reopen #1\n  - why: x\n"), 7, "unexpected line"},
-		{"escape in body", act("## a1: comment #1\n- why: x\n> \x1b[31mred\n"), 8, "control character U+001B"},
-		{"tab outside body", act("## a1: reopen #1\n- why:\tx\n"), 7, "tab characters"},
-		{"bad close reason", act("## a1: close #1\n- why: x\n- reason: duplicate\n"), 8, "close reason"},
-		{"missing labels", act("## a1: add-labels #1\n- why: x\n"), 6, `at least one "label"`},
-		{"dot label", act("## a1: remove-labels #1\n- why: x\n- label: ..\n"), 8, "invalid label"},
-		{"bad assignee", act("## a1: add-assignees #1\n- why: x\n- assignee: a/b\n"), 8, "invalid GitHub username"},
-		{"bad milestone", act("## a1: set-milestone #1\n- why: x\n- milestone: v2\n"), 8, "milestone must be"},
-		{"empty comment", act("## a1: comment #1\n- why: x\n>\n> \n"), 8, "must not be empty"},
+		{"stray text", act("## a1: reopen #1 (T)\n- why: x\nsome text\n"), 8, "unexpected line"},
+		{"html comment", act("<!-- hi -->\n## a1: reopen #1 (T)\n- why: x\n"), 6, "unexpected line"},
+		{"indented field", act("## a1: reopen #1 (T)\n  - why: x\n"), 7, "unexpected line"},
+		{"escape in body", act("## a1: comment #1 (T)\n- why: x\n> \x1b[31mred\n"), 8, "control character U+001B"},
+		{"tab outside body", act("## a1: reopen #1 (T)\n- why:\tx\n"), 7, "tab characters"},
+		{"bad close reason", act("## a1: close #1 (T)\n- why: x\n- reason: duplicate\n"), 8, "close reason"},
+		{"missing labels", act("## a1: add-labels #1 (T)\n- why: x\n"), 6, `at least one "label"`},
+		{"dot label", act("## a1: remove-labels #1 (T)\n- why: x\n- label: ..\n"), 8, "invalid label"},
+		{"bad assignee", act("## a1: add-assignees #1 (T)\n- why: x\n- assignee: a/b\n"), 8, "invalid GitHub username"},
+		{"bad milestone", act("## a1: set-milestone #1 (T)\n- why: x\n- milestone: v2\n"), 8, "milestone must be"},
+		{"empty comment", act("## a1: comment #1 (T)\n- why: x\n>\n> \n"), 8, "must not be empty"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -212,14 +220,14 @@ func TestErrors(t *testing.T) {
 }
 
 func TestInvalidUTF8(t *testing.T) {
-	_, err := Parse([]byte(hdr + "## a1: comment #1\n- why: x\n> \xff\n"))
+	_, err := Parse([]byte(hdr + "## a1: comment #1 (T)\n- why: x\n> \xff\n"))
 	if err == nil || !strings.Contains(err.Error(), "UTF-8") {
 		t.Fatalf("got %v", err)
 	}
 }
 
 func TestReportsAllErrorsInOrder(t *testing.T) {
-	_, err := Parse([]byte(hdr + "## a1: close #1\n- reason: nope\n## a2: frobnicate #2\n- why: x\n"))
+	_, err := Parse([]byte(hdr + "## a1: close #1 (T)\n- reason: nope\n## a2: frobnicate #2 (T)\n- why: x\n"))
 	errs := err.(Errors)
 	if len(errs) != 3 {
 		t.Fatalf("want 3 errors, got:\n%v", err)

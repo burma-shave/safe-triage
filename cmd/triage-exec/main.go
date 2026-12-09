@@ -95,7 +95,7 @@ func run(ctx context.Context, cfg config) int {
 	}
 
 	fmt.Fprint(cfg.stdout, executor.RenderPlan(p))
-	fmt.Fprintf(cfg.stdout, "\n────────\n%s\nToken: %s\n\nType the repository name (%s) to execute ALL actions above, or anything else to abort: ",
+	fmt.Fprintf(cfg.stdout, "\n────────\n%s\nIssue titles in headings are as written in the plan; they are not checked against GitHub.\nToken: %s\n\nType the repository name (%s) to execute ALL actions above, or anything else to abort: ",
 		executor.Summary(p), tokenSource, p.Repo)
 
 	resultPath := resultPathFor(planPath)

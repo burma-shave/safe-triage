@@ -77,7 +77,7 @@ func RenderResult(p *plan.Plan, planName string, at time.Time, results []Result,
 	fmt.Fprintf(&b, "- executed-at: %s\n", at.UTC().Format(time.RFC3339))
 	fmt.Fprintf(&b, "- outcome: %s\n", Outcome(results, aborted))
 	for _, r := range results {
-		fmt.Fprintf(&b, "\n## %s: %s #%d\n\n", r.Action.ID, r.Action.Op.Type(), r.Action.Issue)
+		fmt.Fprintf(&b, "\n## %s: %s #%d (%s)\n\n", r.Action.ID, r.Action.Op.Type(), r.Action.Issue, r.Action.IssueTitle)
 		fmt.Fprintf(&b, "- status: %s\n", r.Status)
 		for _, n := range r.Notes {
 			fmt.Fprintf(&b, "- note: %s\n", oneLine(n))
@@ -91,7 +91,7 @@ func RenderResult(p *plan.Plan, planName string, at time.Time, results []Result,
 
 // ProgressLine describes one action's result for the terminal.
 func ProgressLine(r Result) string {
-	line := fmt.Sprintf("%s: %s #%d ... %s", r.Action.ID, r.Action.Op.Type(), r.Action.Issue, r.Status)
+	line := fmt.Sprintf("%s: %s #%d (%s) ... %s", r.Action.ID, r.Action.Op.Type(), r.Action.Issue, r.Action.IssueTitle, r.Status)
 	for _, n := range r.Notes {
 		line += " (" + n + ")"
 	}

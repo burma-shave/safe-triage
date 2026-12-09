@@ -12,7 +12,7 @@ import (
 )
 
 var (
-	headingRe = regexp.MustCompile(`^## ([a-z0-9][a-z0-9-]*): ([a-z][a-z-]*) #([1-9][0-9]{0,9})$`)
+	headingRe = regexp.MustCompile(`^## ([a-z0-9][a-z0-9-]*): ([a-z][a-z-]*) #([1-9][0-9]{0,9})(.*)$`)
 	keyRe     = regexp.MustCompile(`^[a-z][a-z-]*$`)
 	repoRe    = regexp.MustCompile(`^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$`)
 )
@@ -52,9 +52,10 @@ type section struct {
 	bodyEnded bool // a non-body line followed the body
 
 	// Action sections only.
-	id, typ string
-	issue   int
-	invalid bool // heading was malformed or type unknown; skip validation
+	id, typ    string
+	issue      int
+	issueTitle string
+	invalid    bool // heading was malformed or type unknown; skip validation
 }
 
 func (s *section) text() string { return strings.Join(s.body, "\n") }
@@ -155,11 +156,19 @@ func (p *parser) heading(n int, s string) {
 	m := headingRe.FindStringSubmatch(s)
 	if m == nil {
 		a.invalid = true
-		p.errorf(n, `malformed action heading; expected "## <id>: <type> #<issue>", e.g. "## a1: close #123"`)
+		p.errorf(n, `malformed action heading; expected "## <id>: <type> #<issue> (<issue title>)", e.g. "## a1: close #123 (Crash on startup)"`)
 		return
 	}
 	a.id, a.typ = m[1], m[2]
 	a.issue, _ = strconv.Atoi(m[3]) // at most 10 digits; cannot fail
+	switch rest := m[4]; {
+	case rest == "":
+		p.errorf(n, `action heading must end with the issue's title in parentheses, e.g. "## %s: %s #%d (Crash on startup)"`, a.id, a.typ, a.issue)
+	case !strings.HasPrefix(rest, " (") || !strings.HasSuffix(rest, ")") || strings.TrimSpace(rest[2:len(rest)-1]) == "":
+		p.errorf(n, `malformed action heading; expected "## <id>: <type> #<issue> (<issue title>)", e.g. "## a1: close #123 (Crash on startup)"`)
+	default:
+		a.issueTitle = strings.TrimSpace(rest[2 : len(rest)-1])
+	}
 	if _, ok := specs[a.typ]; !ok {
 		a.invalid = true
 		p.errorf(n, "unknown action type %q (supported: %s)", a.typ, strings.Join(TypeNames(), ", "))
@@ -230,7 +239,7 @@ func (p *parser) finish() *Plan {
 func (p *parser) action(s *section) Action {
 	sp := specs[s.typ]
 	p.checkKeys(s, "a "+s.typ+" action", append([]string{"why", "note"}, sp.keys...)...)
-	a := Action{ID: s.id, Issue: s.issue, Notes: p.all(s, "note")}
+	a := Action{ID: s.id, Issue: s.issue, IssueTitle: s.issueTitle, Notes: p.all(s, "note")}
 	if f, ok := p.one(s, "why"); ok {
 		a.Why = f.value
 	}

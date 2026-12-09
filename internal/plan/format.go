@@ -28,7 +28,7 @@ func Format(p *Plan) string {
 // FormatAction renders a single action in canonical form.
 func FormatAction(a Action) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "## %s: %s #%d\n\n", a.ID, a.Op.Type(), a.Issue)
+	fmt.Fprintf(&b, "## %s: %s #%d (%s)\n\n", a.ID, a.Op.Type(), a.Issue, a.IssueTitle)
 	fmt.Fprintf(&b, "- why: %s\n", a.Why)
 	for _, n := range a.Notes {
 		fmt.Fprintf(&b, "- note: %s\n", n)

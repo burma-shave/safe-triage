@@ -27,9 +27,12 @@ type Plan struct {
 type Action struct {
 	ID    string
 	Issue int
-	Why   string // rationale; display only
-	Notes []string
-	Op    Op
+	// IssueTitle is the issue's title as written in the plan, for context
+	// when reviewing. Display only; not checked against GitHub.
+	IssueTitle string
+	Why        string // rationale; display only
+	Notes      []string
+	Op         Op
 }
 
 // Op is the type-specific part of an action. The concrete types are the

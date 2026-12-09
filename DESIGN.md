@@ -156,7 +156,7 @@ an error.
 - format: 1
 - summary: Rewrite #482 into the bug template; label and acknowledge.
 
-## a1: edit-body #482
+## a1: edit-body #482 (widget sync crashes)
 
 - why: Original body is a one-line "it crashes"; repro steps and version info are in comments 2 and 5.
 
@@ -183,13 +183,13 @@ an error.
 > - widget v2.4.1
 > - macOS 15.2, also reproduced on Ubuntu 24.04 (comment 5)
 
-## a2: add-labels #482
+## a2: add-labels #482 (widget sync crashes)
 
 - why: Confirmed crash with a reliable repro.
 - label: bug
 - label: crash
 
-## a3: comment #482
+## a3: comment #482 (widget sync crashes)
 
 - why: Let the reporter know it's been triaged.
 
@@ -207,7 +207,7 @@ Each line is exactly one of:
 | Line kind | Pattern | Where |
 |---|---|---|
 | Plan heading | `# Plan: <title>` | First non-blank line; exactly once |
-| Action heading | `## <id>: <type> #<issue>` | Starts an action |
+| Action heading | `## <id>: <type> #<issue> (<issue title>)` | Starts an action |
 | Field | `- <key>: <value>` | Header or action |
 | Body line | `>` or `> <text>` | Action only |
 | Blank | empty | Anywhere |
@@ -215,6 +215,9 @@ Each line is exactly one of:
 - `<id>`: `[a-z0-9][a-z0-9-]*`, unique within the plan.
 - `<type>`: one of the action types below.
 - `<issue>`: positive integer, an issue in the plan's repo.
+- `<issue title>`: the issue's title, for context when reviewing. Required,
+  non-empty, may contain parentheses. Display only: it is not checked against
+  GitHub, and `triage-exec` says so on the confirmation screen.
 - `<key>`: `[a-z][a-z-]*`, must be allowed for the context (header or action
   type). `<value>` is the raw rest of the line, non-empty, never type-inferred.
 - Within an action, all fields come before the body. The body is a single
@@ -278,16 +281,16 @@ binary.
 - executed-at: 2026-12-09T15:42:10Z
 - outcome: failed (1 of 3 actions succeeded)
 
-## a1: edit-body #482
+## a1: edit-body #482 (widget sync crashes)
 
 - status: succeeded
 
-## a2: add-assignees #482
+## a2: add-assignees #482 (widget sync crashes)
 
 - status: failed
 - error: 422 Validation Failed: invalid assignee "jdoe"
 
-## a3: comment #482
+## a3: comment #482 (widget sync crashes)
 
 - status: not-run
 ```

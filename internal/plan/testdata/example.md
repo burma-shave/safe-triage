@@ -4,7 +4,7 @@
 - format: 1
 - summary: Rewrite #482 into the bug template; label and acknowledge.
 
-## a1: edit-body #482
+## a1: edit-body #482 (widget sync crashes)
 
 - why: Original body is a one-line "it crashes"; repro steps and version info are in comments 2 and 5.
 
@@ -31,13 +31,13 @@
 > - widget v2.4.1
 > - macOS 15.2, also reproduced on Ubuntu 24.04 (comment 5)
 
-## a2: add-labels #482
+## a2: add-labels #482 (widget sync crashes)
 
 - why: Confirmed crash with a reliable repro.
 - label: bug
 - label: crash
 
-## a3: comment #482
+## a3: comment #482 (widget sync crashes)
 
 - why: Let the reporter know it's been triaged.
 

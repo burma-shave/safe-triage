@@ -131,7 +131,7 @@ func describe(path string, p *plan.Plan) string {
 	fmt.Fprintf(&b, "%s is valid: %q, %d %s on %s.\n\n",
 		path, p.Title, len(p.Actions), plural(len(p.Actions), "action"), p.Repo)
 	for _, a := range p.Actions {
-		fmt.Fprintf(&b, "- %s: %s #%d — %s\n", a.ID, a.Op.Type(), a.Issue, a.Why)
+		fmt.Fprintf(&b, "- %s: %s #%d (%s) — %s\n", a.ID, a.Op.Type(), a.Issue, a.IssueTitle, a.Why)
 	}
 	b.WriteString("\nThe user executes the whole plan with triage-exec; every action above will run, in this order.")
 	return b.String()

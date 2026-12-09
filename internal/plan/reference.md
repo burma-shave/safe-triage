@@ -19,7 +19,7 @@ lines) is an error. Validate with the `check_plan` tool after every edit.
 - summary: <one line, optional>
 - note: <optional, repeatable>
 
-## <id>: <type> #<issue number>
+## <id>: <type> #<issue number> (<issue title>)
 
 - why: <one-line rationale, required>
 - note: <optional, repeatable>
@@ -30,6 +30,8 @@ lines) is an error. Validate with the `check_plan` tool after every edit.
 
 - `<id>`: lowercase letters, digits, and `-`, starting with a letter or digit
   (e.g. `a1`, `close-482`). Unique within the plan.
+- `<issue title>`: the issue's current title, copied from GitHub, so the
+  reviewer can tell which issue the action is about. Required.
 - Fields are `- key: value` on one line. Values are taken literally.
 - Within an action, all fields come before the body.
 - **Body text**: every line starts with `>` (optionally followed by one
@@ -87,7 +89,7 @@ Every action also requires `why` and may have `note` fields.
 - format: 1
 - summary: Rewrite #482 into the bug template; label and acknowledge.
 
-## a1: edit-body #482
+## a1: edit-body #482 (widget sync crashes)
 
 - why: Original body is a one-line "it crashes"; repro steps are in comments 2 and 5.
 
@@ -104,26 +106,26 @@ Every action also requires `why` and may have `note` fields.
 >
 > - widget v2.4.1 on macOS 15.2 and Ubuntu 24.04
 
-## a2: add-labels #482
+## a2: add-labels #482 (widget sync crashes)
 
 - why: Confirmed crash with a reliable repro.
 - label: bug
 - label: crash
 
-## a3: comment #482
+## a3: comment #482 (widget sync crashes)
 
 - why: Let the reporter know it's been triaged.
 
 > Thanks for the report! I've consolidated the repro steps from the
 > comments into the description above.
 
-## a4: comment #510
+## a4: comment #510 (Panic when running sync)
 
 - why: Same panic and config as #482.
 
 > Duplicate of #482
 
-## a5: close #510
+## a5: close #510 (Panic when running sync)
 
 - why: Duplicate of #482.
 - reason: not_planned
