@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/burma-shave/safe-issue-triage/internal/plan"
+	"github.com/burma-shave/safe-triage/internal/plan"
 )
 
 type call struct {

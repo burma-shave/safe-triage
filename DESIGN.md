@@ -1,4 +1,4 @@
-# safe-issue-triage — Design
+# safe-triage — Design
 
 ## Overview
 

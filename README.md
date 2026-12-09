@@ -1,4 +1,4 @@
-# safe-issue-triage
+# safe-triage
 
 Let an AI agent triage GitHub issues without giving it write access.
 
@@ -40,7 +40,7 @@ See [DESIGN.md](DESIGN.md) for the full design and threat model.
 ### 1. Install
 
 ```sh
-go install github.com/burma-shave/safe-issue-triage/cmd/...@latest
+go install github.com/burma-shave/safe-triage/cmd/...@latest
 ```
 
 Or from a clone of this repository:

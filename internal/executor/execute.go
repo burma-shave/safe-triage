@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/burma-shave/safe-issue-triage/internal/plan"
+	"github.com/burma-shave/safe-triage/internal/plan"
 )
 
 // Status is the outcome of one action.

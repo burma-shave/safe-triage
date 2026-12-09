@@ -58,7 +58,7 @@ func (c *Client) do(ctx context.Context, method, path string, in, out any) error
 	req.Header.Set("Authorization", "Bearer "+c.Token)
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-	req.Header.Set("User-Agent", "safe-issue-triage")
+	req.Header.Set("User-Agent", "safe-triage")
 	if in != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
