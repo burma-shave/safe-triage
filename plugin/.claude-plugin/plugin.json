@@ -1,0 +1,10 @@
+{
+  "name": "safe-triage",
+  "version": "0.1.0",
+  "description": "Triage GitHub issues with read-only access: the agent discusses issues with you and writes a Markdown plan; you review it and execute it with the separate triage-exec tool.",
+  "author": {
+    "name": "burma-shave"
+  },
+  "homepage": "https://github.com/burma-shave/safe-triage",
+  "repository": "https://github.com/burma-shave/safe-triage"
+}

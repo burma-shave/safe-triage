@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "triage": {
+      "command": "go",
+      "args": ["run", "github.com/burma-shave/safe-triage/cmd/triage-mcp@v0.1.0"]
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "safe-triage",
+  "description": "Plugins for safely triaging GitHub issues with an agent that has read-only access.",
+  "owner": {
+    "name": "burma-shave"
+  },
+  "plugins": [
+    {
+      "name": "safe-triage",
+      "description": "Triage GitHub issues with read-only access: the agent discusses issues with you and writes a Markdown plan; you review it and execute it with the separate triage-exec tool.",
+      "source": "./plugin",
+      "category": "productivity"
+    }
+  ]
+}

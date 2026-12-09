@@ -22,6 +22,10 @@ import (
 	"github.com/burma-shave/safe-triage/internal/plan"
 )
 
+// version is the release version. It must match plugin/.claude-plugin/plugin.json
+// and the @v<version> in plugin/.mcp.json (checked by TestPluginVersions).
+const version = "0.1.0"
+
 const (
 	formatURI    = "triage://plan-format"
 	maxPlanBytes = 1 << 20
@@ -49,7 +53,7 @@ func main() {
 }
 
 func newServer() *mcp.Server {
-	s := mcp.NewServer(&mcp.Implementation{Name: "triage", Version: "0.1.0"}, &mcp.ServerOptions{
+	s := mcp.NewServer(&mcp.Implementation{Name: "triage", Version: version}, &mcp.ServerOptions{
 		Instructions: instructions,
 	})
 

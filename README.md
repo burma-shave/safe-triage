@@ -39,14 +39,13 @@ See [DESIGN.md](DESIGN.md) for the full design and threat model.
 
 ### 1. Install
 
-```sh
-go install github.com/burma-shave/safe-triage/cmd/...@latest
-```
+The two halves are installed separately, on purpose: the agent gets the
+plugin (or MCP server), and you install the executor yourself.
 
-Or from a clone of this repository:
+**Executor (you):**
 
 ```sh
-go install ./cmd/...
+go install github.com/burma-shave/safe-triage/cmd/triage-exec@latest
 ```
 
 Binaries go to `$(go env GOPATH)/bin` (usually `~/go/bin`). Add that directory
@@ -54,6 +53,31 @@ to your `PATH` if it isn't already:
 
 ```sh
 echo 'export PATH="$HOME/go/bin:$PATH"' >> ~/.bashrc
+```
+
+**Agent, Claude Code plugin (recommended):** in Claude Code, run
+
+```
+/plugin install safe-triage --marketplace burma-shave/safe-triage
+```
+
+or, on Claude Code versions before 2.1.275:
+
+```
+/plugin marketplace add burma-shave/safe-triage
+/plugin install safe-triage@safe-triage
+```
+
+The plugin adds the `triage` MCP server and a `/triage` command. It runs the
+server with `go run github.com/burma-shave/safe-triage/cmd/triage-mcp@v<version>`,
+so Go must be installed; the first start downloads and compiles it, which
+takes a few seconds.
+
+**Agent, other MCP clients:** install the server and configure your client to
+run `triage-mcp` as a stdio server with no arguments (see step 5).
+
+```sh
+go install github.com/burma-shave/safe-triage/cmd/triage-mcp@latest
 ```
 
 ### 2. Tokens
@@ -118,7 +142,9 @@ Either way, the write credential must be out of the agent's reach. With the
 `gh` default that means the agent must not be able to use your `gh` login
 (see the note in step 3).
 
-### 5. Register the MCP server
+### 5. Register the MCP server (without the plugin)
+
+Skip this if you installed the Claude Code plugin.
 
 Claude Code, for the current project:
 
@@ -137,7 +163,13 @@ Other MCP clients: run `triage-mcp` as a stdio server with no arguments.
 
 ### 1. Ask the agent for a plan
 
-Start a session in a working directory for the plan and ask, for example:
+Start a session in a working directory for the plan. With the plugin, run
+
+```
+/triage acme/widget open issues labelled needs-triage
+```
+
+or just ask, for example:
 
 > Triage the open issues labelled `needs-triage` in acme/widget. Write the plan
 > to plan.md.
@@ -235,6 +267,10 @@ go test ./internal/plan -run '^$' -fuzz FuzzRoundTrip      # fuzz the parser
 go install ./cmd/...                                       # reinstall after changes
 ```
 
+Releasing: bump `version` in `cmd/triage-mcp/main.go`,
+`plugin/.claude-plugin/plugin.json`, and the `@v…` in `plugin/.mcp.json`
+(`go test ./...` checks they agree), commit, then tag and push `v<version>`.
+
 Layout:
 
 ```
@@ -242,6 +278,8 @@ cmd/triage-mcp/      MCP server (agent side, no credentials)
 cmd/triage-exec/     executor CLI (privileged)
 internal/plan/       plan parser, formatter, action types, agent reference
 internal/executor/   GitHub REST client, action → API mapping, rendering
+plugin/              Claude Code plugin (MCP config, /triage command)
+.claude-plugin/      marketplace listing this repo's plugin
 ```
 
 `triage-exec` and its packages use only the Go standard library; the MCP SDK is
