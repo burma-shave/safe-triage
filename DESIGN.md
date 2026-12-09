@@ -71,8 +71,15 @@ file tools to write `plan.md`.
 
 | MCP surface | Description |
 |---|---|
-| `plan_format` (resource and tool) | Grammar, action types, and an example plan. |
-| `check_plan(path)` | Parses with the same parser `triage-exec` uses. Returns errors with line numbers, or a summary of parsed actions. |
+| server instructions | The workflow: learn the format, investigate with `gh`, write the plan, `check_plan` after every edit, hand off to the user. |
+| `plan_format` (tool, and resource `triage://plan-format`) | `internal/plan/reference.md`: structure, action types, guidance, and an example. Tests keep it in sync with the parser. |
+| `check_plan(path)` | Parses with the same parser `triage-exec` uses. Returns every error with its line number (as a tool error), or a summary of the actions that will run. Plans over 1 MiB are rejected. |
+
+Both tools are annotated read-only. `path` is resolved against the server's
+working directory.
+
+Dependencies: the official MCP Go SDK (`github.com/modelcontextprotocol/go-sdk`).
+Only this binary links it; `triage-exec` remains standard-library only.
 
 Install: `claude mcp add triage -- triage-mcp`. May later be packaged as a
 Claude Code plugin bundling the server with a short triage skill.
