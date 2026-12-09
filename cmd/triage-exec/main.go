@@ -3,7 +3,10 @@
 //
 // Usage:
 //
-//	TRIAGE_GITHUB_TOKEN=... triage-exec plan.md
+//	triage-exec plan.md
+//
+// The GitHub token is taken from TRIAGE_GITHUB_TOKEN if set, otherwise from
+// the gh CLI's stored login (`gh auth token`).
 //
 // See DESIGN.md.
 package main
@@ -15,6 +18,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"strings"
@@ -29,7 +33,8 @@ const tokenEnv = "TRIAGE_GITHUB_TOKEN"
 
 type config struct {
 	args        []string
-	token       string
+	envToken    string                 // value of TRIAGE_GITHUB_TOKEN
+	ghToken     func() (string, error) // token from the gh CLI's stored login
 	baseURL     string
 	interactive bool // stdin and stdout are terminals
 	stdin       io.Reader
@@ -43,7 +48,8 @@ func main() {
 	defer stop()
 	os.Exit(run(ctx, config{
 		args:        os.Args[1:],
-		token:       os.Getenv(tokenEnv),
+		envToken:    os.Getenv(tokenEnv),
+		ghToken:     ghAuthToken,
 		baseURL:     executor.DefaultBaseURL,
 		interactive: isTerminal(os.Stdin) && isTerminal(os.Stdout),
 		stdin:       os.Stdin,
@@ -62,16 +68,18 @@ const (
 
 func run(ctx context.Context, cfg config) int {
 	if len(cfg.args) != 1 || strings.HasPrefix(cfg.args[0], "-") {
-		fmt.Fprintf(cfg.stderr, "usage: %s=<token> triage-exec <plan.md>\n", tokenEnv)
+		fmt.Fprintln(cfg.stderr, "usage: triage-exec <plan.md>")
+		fmt.Fprintf(cfg.stderr, "The GitHub token is read from %s, or from `gh auth token` if that is not set.\n", tokenEnv)
 		return exitUsage
 	}
 	planPath := cfg.args[0]
-	if cfg.token == "" {
-		fmt.Fprintf(cfg.stderr, "triage-exec: %s is not set\n", tokenEnv)
-		return exitUsage
-	}
 	if !cfg.interactive {
 		fmt.Fprintln(cfg.stderr, "triage-exec: must be run from a terminal; confirmation cannot be piped in")
+		return exitUsage
+	}
+	token, tokenSource, err := resolveToken(cfg)
+	if err != nil {
+		fmt.Fprintf(cfg.stderr, "triage-exec: %v\n", err)
 		return exitUsage
 	}
 
@@ -87,8 +95,8 @@ func run(ctx context.Context, cfg config) int {
 	}
 
 	fmt.Fprint(cfg.stdout, executor.RenderPlan(p))
-	fmt.Fprintf(cfg.stdout, "\n────────\n%s\n\nType the repository name (%s) to execute ALL actions above, or anything else to abort: ",
-		executor.Summary(p), p.Repo)
+	fmt.Fprintf(cfg.stdout, "\n────────\n%s\nToken: %s\n\nType the repository name (%s) to execute ALL actions above, or anything else to abort: ",
+		executor.Summary(p), tokenSource, p.Repo)
 
 	resultPath := resultPathFor(planPath)
 	answer, ok := readLine(ctx, cfg.stdin)
@@ -99,7 +107,7 @@ func run(ctx context.Context, cfg config) int {
 	}
 
 	fmt.Fprintln(cfg.stdout)
-	client := &executor.Client{BaseURL: cfg.baseURL, Token: cfg.token, HTTP: &http.Client{Timeout: 30 * time.Second}}
+	client := &executor.Client{BaseURL: cfg.baseURL, Token: token, HTTP: &http.Client{Timeout: 30 * time.Second}}
 	results := executor.Execute(ctx, client, p, func(r executor.Result) {
 		fmt.Fprintln(cfg.stdout, executor.ProgressLine(r))
 	})
@@ -110,6 +118,46 @@ func run(ctx context.Context, cfg config) int {
 		return exitFailed
 	}
 	return exitOK
+}
+
+// resolveToken returns the GitHub token and a description of where it came
+// from: TRIAGE_GITHUB_TOKEN if set, otherwise the gh CLI's stored login.
+func resolveToken(cfg config) (token, source string, err error) {
+	if cfg.envToken != "" {
+		return cfg.envToken, tokenEnv, nil
+	}
+	token, err = cfg.ghToken()
+	if err != nil {
+		return "", "", fmt.Errorf("no GitHub token: %s is not set and `gh auth token` failed (%v); log in with `gh auth login` or set %s", tokenEnv, err, tokenEnv)
+	}
+	return token, "gh auth token (github.com)", nil
+}
+
+// ghAuthToken returns the token from the gh CLI's stored login for
+// github.com. GH_TOKEN and GITHUB_TOKEN are removed from gh's environment:
+// gh would otherwise return them instead, and in a shell shared with the
+// agent they are likely to hold the agent's read-only token.
+func ghAuthToken() (string, error) {
+	cmd := exec.Command("gh", "auth", "token", "--hostname", "github.com")
+	for _, kv := range os.Environ() {
+		if !strings.HasPrefix(kv, "GH_TOKEN=") && !strings.HasPrefix(kv, "GITHUB_TOKEN=") {
+			cmd.Env = append(cmd.Env, kv)
+		}
+	}
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		if msg := strings.TrimSpace(stderr.String()); msg != "" {
+			return "", fmt.Errorf("%w: %s", err, msg)
+		}
+		return "", err
+	}
+	token := strings.TrimSpace(string(out))
+	if token == "" {
+		return "", fmt.Errorf("gh returned an empty token")
+	}
+	return token, nil
 }
 
 // readLine reads one line from r, giving up if ctx is cancelled (Ctrl-C).

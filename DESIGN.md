@@ -90,8 +90,8 @@ Claude Code plugin bundling the server with a short triage skill.
 triage-exec plan.md
 ```
 
-0. **Check** that `TRIAGE_GITHUB_TOKEN` is set and stdin/stdout are
-   terminals; otherwise exit before reading the plan.
+0. **Check** that stdin/stdout are terminals and that a token is available
+   (see below); otherwise exit before reading the plan.
 1. **Parse** `plan.md` strictly. Any error aborts before anything is shown.
 2. **Print** the plan in canonical form (`plan.Format` of exactly what was
    parsed): every action's id, type, issue, fields, `why`, and full body
@@ -120,13 +120,17 @@ API details worth knowing:
 Dependencies: Go standard library only. It makes a handful of hand-written
 REST calls; no GitHub client library.
 
-Token: the user provides a fine-grained personal access token, scoped to the
-target repos with **Issues: read & write** only, via `TRIAGE_GITHUB_TOKEN`.
-How the variable is populated is up to the user, provided the agent cannot
-read it (see [Trust model](#trust-model)). Note that an agent running as the
-same OS user can usually read the same keychain entries and files; isolate it
-(sandbox, container, separate user) or source the token from something that
-requires interactive unlock.
+Token: `TRIAGE_GITHUB_TOKEN` if set; otherwise the gh CLI's stored login for
+github.com (`gh auth token --hostname github.com`), run with `GH_TOKEN` and
+`GITHUB_TOKEN` removed from its environment so that gh returns the stored
+login rather than an environment token (likely the agent's read-only one).
+The confirmation screen shows which source is in use.
+
+Whichever is used must be out of the agent's reach (see
+[Trust model](#trust-model)). An agent running as the same OS user can
+usually use the same gh login, keychain entries, and files; isolate it
+(sandbox, container, separate user), or use `TRIAGE_GITHUB_TOKEN` sourced from
+something that requires interactive unlock.
 
 ### Partial failure
 

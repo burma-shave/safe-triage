@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -33,6 +34,7 @@ type harness struct {
 	stdout     *bytes.Buffer
 	stderr     *bytes.Buffer
 	requests   *atomic.Int32
+	auth       *atomic.Value // last Authorization header
 	planPath   string
 	resultPath string
 }
@@ -40,8 +42,10 @@ type harness struct {
 func newHarness(t *testing.T, planSrc, answer string, status int) *harness {
 	t.Helper()
 	var requests atomic.Int32
+	var auth atomic.Value
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests.Add(1)
+		auth.Store(r.Header.Get("Authorization"))
 		w.WriteHeader(status)
 		w.Write([]byte("{}"))
 	}))
@@ -56,12 +60,17 @@ func newHarness(t *testing.T, planSrc, answer string, status int) *harness {
 		stdout:     &bytes.Buffer{},
 		stderr:     &bytes.Buffer{},
 		requests:   &requests,
+		auth:       &auth,
 		planPath:   planPath,
 		resultPath: filepath.Join(dir, "plan.result.md"),
 	}
 	h.cfg = config{
-		args:        []string{planPath},
-		token:       "test-token",
+		args:     []string{planPath},
+		envToken: "test-token",
+		ghToken: func() (string, error) {
+			t.Error("gh should not be consulted when TRIAGE_GITHUB_TOKEN is set")
+			return "", errors.New("unexpected")
+		},
 		baseURL:     srv.URL,
 		interactive: true,
 		stdin:       strings.NewReader(answer),
@@ -105,6 +114,35 @@ func TestConfirmedRun(t *testing.T) {
 	if res := h.result(t); !strings.Contains(res, "- outcome: succeeded") || !strings.Contains(res, "- plan: plan.md") {
 		t.Errorf("result file:\n%s", res)
 	}
+}
+
+func TestTokenSources(t *testing.T) {
+	t.Run("env", func(t *testing.T) {
+		h := newHarness(t, testPlan, "acme/widget\n", 200)
+		if code := run(context.Background(), h.cfg); code != exitOK {
+			t.Fatalf("exit %d: %s", code, h.stderr)
+		}
+		if got := h.auth.Load(); got != "Bearer test-token" {
+			t.Errorf("Authorization = %v", got)
+		}
+		if !strings.Contains(h.stdout.String(), "Token: TRIAGE_GITHUB_TOKEN\n") {
+			t.Errorf("token source not shown:\n%s", h.stdout)
+		}
+	})
+	t.Run("gh", func(t *testing.T) {
+		h := newHarness(t, testPlan, "acme/widget\n", 200)
+		h.cfg.envToken = ""
+		h.cfg.ghToken = func() (string, error) { return "gh-token", nil }
+		if code := run(context.Background(), h.cfg); code != exitOK {
+			t.Fatalf("exit %d: %s", code, h.stderr)
+		}
+		if got := h.auth.Load(); got != "Bearer gh-token" {
+			t.Errorf("Authorization = %v", got)
+		}
+		if !strings.Contains(h.stdout.String(), "Token: gh auth token (github.com)\n") {
+			t.Errorf("token source not shown:\n%s", h.stdout)
+		}
+	})
 }
 
 func TestWrongAnswerAborts(t *testing.T) {
@@ -159,10 +197,13 @@ func TestRefusesToStart(t *testing.T) {
 		stderr string
 	}{
 		"non-interactive": {func(h *harness) { h.cfg.interactive = false }, "must be run from a terminal"},
-		"no token":        {func(h *harness) { h.cfg.token = "" }, "TRIAGE_GITHUB_TOKEN is not set"},
-		"no args":         {func(h *harness) { h.cfg.args = nil }, "usage:"},
-		"flag":            {func(h *harness) { h.cfg.args = []string{"-y"} }, "usage:"},
-		"missing file":    {func(h *harness) { h.cfg.args = []string{h.planPath + ".nope"} }, "no such file"},
+		"no token": {func(h *harness) {
+			h.cfg.envToken = ""
+			h.cfg.ghToken = func() (string, error) { return "", errors.New("exit status 1: not logged in") }
+		}, "no GitHub token: TRIAGE_GITHUB_TOKEN is not set and `gh auth token` failed (exit status 1: not logged in)"},
+		"no args":      {func(h *harness) { h.cfg.args = nil }, "usage:"},
+		"flag":         {func(h *harness) { h.cfg.args = []string{"-y"} }, "usage:"},
+		"missing file": {func(h *harness) { h.cfg.args = []string{h.planPath + ".nope"} }, "no such file"},
 		"invalid plan": {func(h *harness) {
 			os.WriteFile(h.planPath, []byte(strings.Replace(testPlan, "not_planned", "wontfix", 1)), 0o644)
 		}, "line 8: close reason"},

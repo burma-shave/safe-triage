@@ -56,17 +56,19 @@ to your `PATH` if it isn't already:
 echo 'export PATH="$HOME/go/bin:$PATH"' >> ~/.bashrc
 ```
 
-### 2. Create two tokens
+### 2. Tokens
 
-Create both as [fine-grained personal access tokens](https://github.com/settings/personal-access-tokens/new),
-scoped to only the repositories you want to triage.
-
-| Token | Repository permissions | Used by |
+| Credential | Permissions | Used by |
 |---|---|---|
 | Read token | **Issues: Read-only** | the agent, via `gh` |
-| Write token | **Issues: Read and write** | `triage-exec` only |
+| Write credential | can edit issues | `triage-exec` only |
 
-(GitHub adds **Metadata: Read-only** to both automatically.)
+Create the read token as a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new),
+scoped to only the repositories you want to triage (GitHub adds
+**Metadata: Read-only** automatically).
+
+For the write credential, `triage-exec` uses your existing `gh` login by
+default (see step 4), so you may not need to create anything.
 
 ### 3. Give the agent the read token
 
@@ -94,18 +96,27 @@ should work, and any attempt to modify an issue should fail with 403.
 > a VM) or as a separate user, without access to your write-capable
 > credentials.
 
-### 4. Keep the write token away from the agent
+### 4. Write credential for `triage-exec`
 
-`triage-exec` reads the write token from `TRIAGE_GITHUB_TOKEN`. Provide it only
-in your own terminal, at the moment you execute. For example, from a password
-manager that requires unlocking:
+By default `triage-exec` uses the token from your `gh` login
+(`gh auth token` for github.com). It deliberately ignores `GH_TOKEN` and
+`GITHUB_TOKEN` when asking `gh`, because in a shell shared with the agent
+those probably hold the read-only token.
+
+To use a different token, set `TRIAGE_GITHUB_TOKEN`; it takes precedence. For
+example, a fine-grained token with **Issues: Read and write** kept in a
+password manager that requires unlocking:
 
 ```sh
 TRIAGE_GITHUB_TOKEN="$(pass show github/triage-write)" triage-exec plan.md
 ```
 
-Don't put it in shell profiles, `.env` files, or anywhere else the agent can
-read.
+The confirmation screen shows which one is in use (`Token: gh auth token
+(github.com)` or `Token: TRIAGE_GITHUB_TOKEN`).
+
+Either way, the write credential must be out of the agent's reach. With the
+`gh` default that means the agent must not be able to use your `gh` login
+(see the note in step 3).
 
 ### 5. Register the MCP server
 
@@ -159,7 +170,7 @@ Everything in the plan will run, so remove anything you don't want.
 In your own terminal:
 
 ```sh
-TRIAGE_GITHUB_TOKEN=... triage-exec plan.md
+triage-exec plan.md
 ```
 
 `triage-exec` prints the plan as it parsed it (invisible characters shown as
@@ -167,6 +178,7 @@ TRIAGE_GITHUB_TOKEN=... triage-exec plan.md
 
 ```
 3 actions on acme/widget: 1 edit-body, 1 comment, 1 add-labels
+Token: gh auth token (github.com)
 
 Type the repository name (acme/widget) to execute ALL actions above, or anything else to abort:
 ```
