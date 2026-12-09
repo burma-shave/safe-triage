@@ -39,10 +39,14 @@ See [DESIGN.md](DESIGN.md) for the full design and threat model.
 
 ### 1. Install
 
-From a clone of this repository:
+```sh
+go install github.com/burma-shave/safe-issue-triage/cmd/...@latest
+```
+
+Or from a clone of this repository:
 
 ```sh
-go install ./cmd/triage-mcp ./cmd/triage-exec
+go install ./cmd/...
 ```
 
 Binaries go to `$(go env GOPATH)/bin` (usually `~/go/bin`). Add that directory

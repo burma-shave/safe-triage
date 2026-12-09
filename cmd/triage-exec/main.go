@@ -21,8 +21,8 @@ import (
 	"syscall"
 	"time"
 
-	"safe-issue-triage/internal/executor"
-	"safe-issue-triage/internal/plan"
+	"github.com/burma-shave/safe-issue-triage/internal/executor"
+	"github.com/burma-shave/safe-issue-triage/internal/plan"
 )
 
 const tokenEnv = "TRIAGE_GITHUB_TOKEN"

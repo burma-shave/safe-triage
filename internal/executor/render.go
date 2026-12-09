@@ -6,7 +6,7 @@ import (
 	"time"
 	"unicode"
 
-	"safe-issue-triage/internal/plan"
+	"github.com/burma-shave/safe-issue-triage/internal/plan"
 )
 
 // RenderPlan returns the plan as shown for confirmation: the canonical form

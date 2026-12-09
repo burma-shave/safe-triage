@@ -1,4 +1,4 @@
-module safe-issue-triage
+module github.com/burma-shave/safe-issue-triage
 
 go 1.25.0
 

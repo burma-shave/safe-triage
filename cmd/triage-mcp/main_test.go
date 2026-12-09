@@ -9,7 +9,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"safe-issue-triage/internal/plan"
+	"github.com/burma-shave/safe-issue-triage/internal/plan"
 )
 
 func connect(t *testing.T) *mcp.ClientSession {
