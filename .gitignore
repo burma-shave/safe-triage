@@ -1,0 +1,7 @@
+# Triage plans and executor results from local runs
+/plan.md
+*.result.md
+
+# Binaries from `go build` in the repo root
+/triage-exec
+/triage-mcp
